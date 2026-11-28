@@ -28,7 +28,6 @@ return [
     'webmail.subject'             => 'Subject',
     'webmail.date'                => 'Date',
     'webmail.raw_headers_failed'  => '(could not fetch headers)',
-    'webmail.actions'             => 'Actions',
     'webmail.no_messages'         => 'No messages in this folder.',
     'webmail.btn_compose'         => 'Compose',
     'webmail.btn_reply'           => 'Reply',
@@ -101,4 +100,8 @@ return [
     // User home tile (User\UserHomeSection)
     'webmail.heading'      => 'Webmail',
     'webmail.heading.desc' => 'Read and send emails from your mailbox.',
+    'webmail.send_forbidden' => 'Your account may not send mail. You can still save drafts.',
+    'webmail.login.key_only' => 'Your account signs in with a key and has no password, so its mailbox cannot be opened yet: the mail server asks for a password.',
+    'webmail.login.set_password' => 'Set a password in Settings',
+    'webmail.select_message' => 'Select: {subject}',
 ];

@@ -7,6 +7,10 @@
 {{! ── IMAP login prompt ──────────────────────────────────────────────────── }}
 {{#webmail_view_login}}
 <h2>{{webmail_login_heading}}</h2>
+{{#webmail_key_only}}
+<p>{{webmail_key_only_note}} <a href="{{webmail_settings_url}}">{{webmail_settings_link}}</a></p>
+{{/webmail_key_only}}
+{{^webmail_key_only}}
 <p>{{webmail_login_body}}<br>{{webmail_login_account}}</p>
 <form method="POST">
     <input type="hidden" name="prg_id" value="{{prg_id}}">
@@ -16,8 +20,8 @@
     <table>
         <tr>
             <th>{{webmail_login_password}}</th>
-            <td><input type="password" name="imap_password" class="input"
-                       autocomplete="current-password" style="width:20em"></td>
+            <td><input type="password" name="imap_password" class="input w20"
+                       autocomplete="current-password" aria-label="{{webmail_login_password}}"></td>
         </tr>
         <tr>
             <td></td>
@@ -25,6 +29,7 @@
         </tr>
     </table>
 </form>
+{{/webmail_key_only}}
 {{/webmail_view_login}}
 
 {{! ── Authenticated two-column layout ────────────────────────────────────── }}
@@ -62,14 +67,14 @@
             <form method="GET" action="{{filter_action}}">
                 {{#filter_route}}<input type="hidden" name="{{name}}" value="{{value}}">{{/filter_route}}
                 <input type="hidden" name="folder" value="{{current_folder}}">
-                {{label_show}}: <input type="text" name="show" class="input" size="4"
-                                       value="{{current_per_page}}">
+                <label>{{label_show}}: <input type="text" name="show" class="input" size="4"
+                                       value="{{current_per_page}}"></label>
                 &nbsp;
-                {{label_sort}}:
+                <label>{{label_sort}}:
                 <select name="sort" class="input">
                     <option value="newest"{{#sort_newest}} selected{{/sort_newest}}>{{label_sort_newest}}</option>
                     <option value="oldest"{{#sort_oldest}} selected{{/sort_oldest}}>{{label_sort_oldest}}</option>
-                </select>
+                </select></label>
                 &nbsp;
                 <input type="submit" value="{{label_go}}" class="input">
             </form>
@@ -93,10 +98,10 @@
                 <tr>
                     {{! Select all without JavaScript: a checkbox like the ones below, }}
                     {{! with a link laid over it that reloads the page all ticked (or none). }}
-                    <th style="width:1.5em;position:relative">
+                    <th class="w15 rel">
                         <input type="checkbox" tabindex="-1" aria-hidden="true"{{#all_selected}} checked{{/all_selected}}>
-                        {{^all_selected}}<a href="{{select_all_url}}" title="{{label_select_all}}" aria-label="{{label_select_all}}" style="position:absolute;inset:0"></a>{{/all_selected}}
-                        {{#all_selected}}<a href="{{select_none_url}}" title="{{label_select_none}}" aria-label="{{label_select_none}}" style="position:absolute;inset:0"></a>{{/all_selected}}
+                        {{^all_selected}}<a class="cover" href="{{select_all_url}}" title="{{label_select_all}}" aria-label="{{label_select_all}}"></a>{{/all_selected}}
+                        {{#all_selected}}<a class="cover" href="{{select_none_url}}" title="{{label_select_none}}" aria-label="{{label_select_none}}"></a>{{/all_selected}}
                     </th>
                     <th>{{label_party}}</th>
                     <th>{{label_subject}}</th>
@@ -106,7 +111,7 @@
                 <tbody>
                 {{#mail_list}}
                 <tr class="{{#row_even}}wm-even {{/row_even}}{{#unread}}wm-unread{{/unread}}">
-                    <td><input type="checkbox" name="uid[]" value="{{uid}}"{{#checked}} checked{{/checked}}></td>
+                    <td><input type="checkbox" name="uid[]" value="{{uid}}"{{#checked}} checked{{/checked}} aria-label="{{select_label}}"></td>
                     <td>{{party}}</td>
                     <td><a href="{{view_url}}">{{subject}}</a></td>
                     <td>{{date_fmt}}</td>
@@ -123,10 +128,10 @@
                 <button type="submit" name="action" value="mark_unseen_bulk" class="input">{{btn_mark_unread_bulk}}</button>
                 <button type="submit" name="action" value="delete_bulk" class="input">{{btn_delete_bulk}}</button>
                 &nbsp;|&nbsp;
-                {{label_move_selected}}:
+                <label>{{label_move_selected}}:
                 <select name="target_folder" class="input">
                     {{#move_options}}<option value="{{name}}">{{display}}</option>{{/move_options}}
-                </select>
+                </select></label>
                 <button type="submit" name="action" value="move_bulk" class="input">{{btn_move_bulk}}</button>
             </div>
         </form>
@@ -139,7 +144,7 @@
                 <input type="hidden" name="folder"  value="{{current_folder}}">
                 <input type="hidden" name="show"    value="{{current_per_page}}">
                 <input type="hidden" name="sort"    value="{{current_sort}}">
-                <input type="text" name="pn" class="input" size="3" value="{{msg_page}}">
+                <input type="text" name="pn" class="input" size="3" value="{{msg_page}}" aria-label="{{label_page}}">
                 / {{msg_pages}}
                 <input type="submit" value="{{label_go}}" class="input">
             </form>
@@ -195,7 +200,7 @@
                 <input type="hidden" name="action" value="move">
                 <input type="hidden" name="folder" value="{{msg_folder}}">
                 <input type="hidden" name="uid"    value="{{msg_uid}}">
-                <select name="target_folder" class="input">
+                <select name="target_folder" class="input" aria-label="{{label_move_to}}">
                     {{#move_options}}<option value="{{name}}">{{display}}</option>{{/move_options}}
                 </select>
                 <input type="submit" value="{{btn_move}}" class="input">
@@ -281,13 +286,13 @@
         <p>
             <a href="{{back_url}}" class="input">{{btn_back}}</a>
         </p>
-        <h3>{{label_raw_headers_heading}}</h3>
+        <h2>{{label_raw_headers_heading}}</h2>
         <pre class="wm-raw-headers">{{raw_headers}}</pre>
         {{/webmail_view_headers}}
 
         {{! ════════════════════════════════════════ COMPOSE ══════════════════════════ }}
         {{#webmail_view_compose}}
-        <h3>{{webmail_compose_heading}}</h3>
+        <h2>{{webmail_compose_heading}}</h2>
         <form method="POST" id="wm-compose">
             <input type="hidden" name="prg_id"     value="{{prg_id}}">
             <input type="hidden" name="_csrf"       value="{{csrf_token}}">
@@ -295,12 +300,13 @@
             <input type="hidden" name="in_reply_to" value="{{compose_in_reply_to}}">
             <input type="hidden" name="draft_uid"   value="{{compose_draft_uid}}">
 
-            <p style="margin:0 0 5px">
-                <input type="hidden" name="action" value="send">
-                <input type="submit" value="{{webmail_compose_send}}" class="input">
+            <p class="mb-xs">
+                <input type="hidden" name="action" value="{{#can_send}}send{{/can_send}}{{^can_send}}save_draft{{/can_send}}">
+                {{#can_send}}<input type="submit" value="{{webmail_compose_send}}" class="input">{{/can_send}}
                 <button type="submit" name="action" value="save_draft" class="input" formnovalidate>{{webmail_compose_save_draft}}</button>
                 <a href="{{back_url}}" class="input">{{webmail_compose_cancel}}</a>
             </p>
+            {{^can_send}}<p class="wm-notice">{{webmail_send_forbidden}}</p>{{/can_send}}
 
             {{#has_compose_note}}<p class="wm-notice">{{compose_note}}</p>{{/has_compose_note}}
             <table id="wm-compose-hdr">
@@ -311,28 +317,28 @@
                 <tr>
                     <th>{{webmail_compose_to}}</th>
                     {{! text, not email: "Name <addr>" and several addresses are both valid here. }}
-                    <td><input type="text" name="to" class="input" value="{{compose_to}}" required spellcheck="false"></td>
+                    <td><input type="text" name="to" class="input" value="{{compose_to}}" required spellcheck="false" aria-label="{{webmail_compose_to}}"></td>
                 </tr>
                 <tr>
                     <th>{{webmail_compose_cc}}</th>
-                    <td><input type="text" name="cc" class="input" value="{{compose_cc}}" placeholder="{{label_optional}}" spellcheck="false"></td>
+                    <td><input type="text" name="cc" class="input" value="{{compose_cc}}" placeholder="{{label_optional}}" spellcheck="false" aria-label="{{webmail_compose_cc}}"></td>
                 </tr>
                 <tr>
                     <th>{{webmail_compose_bcc}}</th>
-                    <td><input type="text" name="bcc" class="input" value="{{compose_bcc}}" placeholder="{{label_optional}}" spellcheck="false"></td>
+                    <td><input type="text" name="bcc" class="input" value="{{compose_bcc}}" placeholder="{{label_optional}}" spellcheck="false" aria-label="{{webmail_compose_bcc}}"></td>
                 </tr>
                 <tr>
                     <th>{{label_reply_to_field}}</th>
-                    <td><input type="text" name="reply_to" class="input" value="{{compose_reply_to}}" placeholder="{{label_optional}}" spellcheck="false"></td>
+                    <td><input type="text" name="reply_to" class="input" value="{{compose_reply_to}}" placeholder="{{label_optional}}" spellcheck="false" aria-label="{{label_reply_to_field}}"></td>
                 </tr>
                 <tr>
                     <th>{{webmail_compose_subject}}</th>
-                    <td><input type="text" name="subject" class="input" value="{{compose_subject}}"></td>
+                    <td><input type="text" name="subject" class="input" value="{{compose_subject}}" aria-label="{{webmail_compose_subject}}"></td>
                 </tr>
                 <tr>
                     <th>{{label_priority}}</th>
                     <td>
-                        <select name="priority" class="input">
+                        <select name="priority" class="input" aria-label="{{label_priority}}">
                             <option value="high"{{#priority_high}} selected{{/priority_high}}>{{label_priority_high}}</option>
                             <option value="normal"{{#priority_normal}} selected{{/priority_normal}}>{{label_priority_normal}}</option>
                             <option value="low"{{#priority_low}} selected{{/priority_low}}>{{label_priority_low}}</option>
@@ -340,17 +346,17 @@
                     </td>
                 </tr>
                 <tr>
-                    <th></th>
-                    <td><label><input type="checkbox" name="read_receipt" value="1" style="width:auto"{{#compose_read_receipt}} checked{{/compose_read_receipt}}> {{label_read_receipt}}</label></td>
+                    <td></td>
+                    <td><label><input class="wauto" type="checkbox" name="read_receipt" value="1"{{#compose_read_receipt}} checked{{/compose_read_receipt}}> {{label_read_receipt}}</label></td>
                 </tr>
             </table>
 
-            <textarea name="body" class="input"
-                      style="width:100%;box-sizing:border-box;height:18em;margin-top:4px;resize:vertical"
+            <textarea name="body" class="input wide tall-box" aria-label="{{label_body}}"
+                     
             >{{compose_body}}</textarea>
 
-            <p style="margin:4px 0 0">
-                <input type="submit" value="{{webmail_compose_send}}" class="input">
+            <p class="mt-xs">
+                {{#can_send}}<input type="submit" value="{{webmail_compose_send}}" class="input">{{/can_send}}
                 <button type="submit" name="action" value="save_draft" class="input" formnovalidate>{{webmail_compose_save_draft}}</button>
                 <a href="{{back_url}}" class="input">{{webmail_compose_cancel}}</a>
             </p>

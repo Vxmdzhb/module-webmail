@@ -22,6 +22,7 @@ use AstrX\Template\TemplateVars;
 use AstrX\User\UserSession;
 use AstrX\Kernel\AbstractController;
 use AstrX\Webmail\WebmailPermission;
+use AstrX\User\UserService;
 
 /**
  * Webmail — read, compose, send, manage emails.
@@ -83,6 +84,7 @@ final class WebmailController extends AbstractController
         private readonly Page                       $page,
         private readonly UrlGenerator               $urlGen,
         private readonly Translator                 $t,
+        private readonly UserService                $users,
     ) {
         parent::__construct($collector);
     }
@@ -381,6 +383,12 @@ final class WebmailController extends AbstractController
     {
         $f = self::composeFields($posted);
 
+        if ($this->gate->cannot(WebmailPermission::SEND)) {
+            $this->flash->set('error', $this->t->t('webmail.send_forbidden'));
+            $this->stashCompose($f);
+            return $this->selfUrl(['compose' => 1, 'folder' => $folder]);
+        }
+
         if ($f['to'] === '' || $f['subject'] === '' || $f['body'] === '') {
             $this->flash->set('error', $this->t->t('webmail.compose_fields_required'));
             $this->stashCompose($f);
@@ -516,6 +524,13 @@ final class WebmailController extends AbstractController
         if ($imapError) {
             $this->flash->set('error', $this->t->t('webmail.login.error'));
         }
+        // A key-only account has no password, and the mail server opens a
+        // mailbox only with one: say so, and where to set it.
+        $keyOnly = $this->users->isKeyOnly($this->session->userId());
+        $this->ctx->set('webmail_key_only', $keyOnly);
+        $this->ctx->set('webmail_key_only_note', $keyOnly ? $this->t->t('webmail.login.key_only') : '');
+        $this->ctx->set('webmail_settings_url', $this->urlGen->toPage($this->t->t('WORDING_SETTINGS', fallback: 'settings')));
+        $this->ctx->set('webmail_settings_link', $this->t->t('webmail.login.set_password'));
         $this->ctx->set('webmail_login_account', $this->t->t('webmail.login.account', [
             'account' => $this->webmail->loginName($this->session->mailbox(), $this->session->username()),
         ]));
@@ -581,6 +596,7 @@ final class WebmailController extends AbstractController
         }
         $this->ctx->set('filter_route', $fields);
         $this->ctx->set('webmail_view',          'list');
+        $this->ctx->set('title',                 $this->windowTitle($folder));
         $this->ctx->set('webmail_view_login',     false);
         $this->ctx->set('webmail_view_list',      true);
         $this->ctx->set('webmail_view_message',   false);
@@ -681,6 +697,8 @@ final class WebmailController extends AbstractController
         $htmlShown   = $hasHtml && !(is_string($message['body_text'] ?? null) && $message['body_text'] !== '');
 
         $this->ctx->set('webmail_view',          'message');
+        $subject = is_array($message) && is_string($message['subject'] ?? null) ? $message['subject'] : '';
+        $this->ctx->set('title',                 $this->windowTitle($subject !== '' ? $subject : $folder));
         $this->ctx->set('webmail_view_login',     false);
         $this->ctx->set('webmail_view_list',      false);
         $this->ctx->set('webmail_view_message',   true);
@@ -729,6 +747,7 @@ final class WebmailController extends AbstractController
         $backUrl = $this->selfUrl(['folder' => $folder, 'uid' => $uid, 'pn' => $pn]);
 
         $this->ctx->set('webmail_view',          'headers');
+        $this->ctx->set('title',                 $this->windowTitle($this->t->t('webmail.raw_headers_heading')));
         $this->ctx->set('webmail_view_login',     false);
         $this->ctx->set('webmail_view_list',      false);
         $this->ctx->set('webmail_view_message',   false);
@@ -821,6 +840,8 @@ final class WebmailController extends AbstractController
         $this->ctx->set('webmail_view_list',      false);
         $this->ctx->set('webmail_view_message',   false);
         $this->ctx->set('webmail_view_compose',   true);
+        $this->ctx->set('title',                  $this->windowTitle($this->t->t('webmail.compose.heading')));
+        $this->ctx->set('can_send',               $this->gate->can(WebmailPermission::SEND));
         $this->ctx->set('webmail_view_headers',   false);
         $this->ctx->set('folders',                $folders);
         $this->ctx->set('current_folder',         $folder);
@@ -930,6 +951,7 @@ final class WebmailController extends AbstractController
                                                      : ['folder' => $folder, 'uid' => $m['uid']]);
             $m['party']     = $outgoing ? $m['to_display'] : $m['from_display'];
             $m['checked']   = $checked;
+            $m['select_label'] = $this->t->t('webmail.select_message', ['subject' => $m['subject']]);
             // The site's times are UTC; say so, since the message itself shows
             // the sender's own offset.
             $m['date_fmt']  = $m['date_ts'] > 0 ? date('d M Y H:i', $m['date_ts']) . ' UTC' : $m['date_str'];
@@ -972,6 +994,7 @@ final class WebmailController extends AbstractController
             'webmail_compose_heading'        => 'webmail.compose.heading',
             'webmail_compose_from'           => 'webmail.compose.from',
             'webmail_compose_to'             => 'webmail.compose.to',
+            'label_body'                     => 'webmail.compose.body',
             'webmail_compose_cc'             => 'webmail.compose.cc',
             'webmail_compose_bcc'            => 'webmail.compose.bcc',
             'webmail_compose_subject'        => 'webmail.compose.subject',
@@ -979,6 +1002,7 @@ final class WebmailController extends AbstractController
             'webmail_compose_send'           => 'webmail.compose.send',
             'webmail_compose_save_draft'     => 'webmail.compose.save_draft',
             'webmail_compose_cancel'         => 'webmail.compose.cancel',
+            'webmail_send_forbidden'         => 'webmail.send_forbidden',
             'label_folders'                  => 'webmail.folders',
             'label_from'                     => 'webmail.from',
             'label_to'                       => 'webmail.to',
@@ -1037,5 +1061,11 @@ final class WebmailController extends AbstractController
         foreach ($map as $ctxKey => $langKey) {
             $this->ctx->set($ctxKey, $this->t->t($langKey, fallback: $ctxKey));
         }
+    }
+
+    /** The window title: what is open, then the webmail ("Inbox — Webmail"). */
+    private function windowTitle(string $what): string
+    {
+        return $what . ' — ' . $this->t->t('webmail.heading');
     }
 }

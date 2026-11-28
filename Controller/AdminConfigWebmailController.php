@@ -168,7 +168,6 @@ final class AdminConfigWebmailController extends AbstractController
                 'drafts_folder'               => trim(self::mStr($p, 'drafts_folder', 'Drafts')),
                 'mail_domain'                 => trim(self::mStr($p, 'mail_domain', 'localhost')),
                 'imap_login_use_full_address' => isset($p['imap_login_use_full_address']),
-                'mailbox_is_username'         => isset($p['mailbox_is_username']),
             ],
             'ImapClient' => [
                 'imap_verify_ssl' => isset($p['imap_verify_ssl']),
@@ -278,8 +277,6 @@ final class AdminConfigWebmailController extends AbstractController
                         $this->config->getConfigBool('WebmailService', 'imap_login_use_full_address', true));
         $this->ctx->set('cfg_imap_verify_ssl',
                         $this->config->getConfigBool('ImapClient', 'imap_verify_ssl', true));
-        $this->ctx->set('cfg_mailbox_is_username',
-                        $this->config->getConfigBool('WebmailService', 'mailbox_is_username', true));
 
         $this->setI18n();
     }
@@ -373,10 +370,6 @@ final class AdminConfigWebmailController extends AbstractController
                         $this->t->t('admin.config.field.imap_login_use_full_address'));
         $this->ctx->set('label_imap_verify_ssl',
                         $this->t->t('admin.config.field.imap_verify_ssl'));
-        $this->ctx->set('label_mailbox_is_username',
-                        $this->t->t('admin.config.field.mailbox_is_username'));
-        $this->ctx->set('label_mailbox_is_username_warning',
-                        $this->t->t('admin.config.field.mailbox_is_username_warning'));
         $this->ctx->set('btn_save', $this->t->t('admin.btn.save'));
     }
 }

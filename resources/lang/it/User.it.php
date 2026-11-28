@@ -28,7 +28,6 @@ return [
     'webmail.subject'             => 'Oggetto',
     'webmail.date'                => 'Data',
     'webmail.raw_headers_failed'  => '(impossibile recuperare le intestazioni)',
-    'webmail.actions'             => 'Azioni',
     'webmail.no_messages'         => 'Nessun messaggio in questa cartella.',
     'webmail.btn_compose'         => 'Scrivi',
     'webmail.btn_reply'           => 'Rispondi',
@@ -101,4 +100,8 @@ return [
     // Riquadro della pagina utente
     'webmail.heading'      => 'Webmail',
     'webmail.heading.desc' => 'Leggi e invia email dalla tua casella di posta.',
+    'webmail.send_forbidden' => 'Il tuo account non può inviare posta. Puoi comunque salvare le bozze.',
+    'webmail.login.key_only' => 'Il tuo account accede con una chiave e non ha una password, quindi la sua casella non si può ancora aprire: il server di posta chiede una password.',
+    'webmail.login.set_password' => 'Imposta una password nelle Impostazioni',
+    'webmail.select_message' => 'Seleziona: {subject}',
 ];

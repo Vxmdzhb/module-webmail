@@ -93,26 +93,4 @@ final class WebmailTrustedSenderRepository
         }
     }
 
-    /**
-     * List all trusted senders for a user.
-     * @return Result<list<string>>
-     */
-    public function listTrusted(string $userId): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT `sender_email` FROM `webmail_trusted_sender`
-                 WHERE `user_id` = UNHEX(:uid)
-                 ORDER BY `created_at` DESC'
-            );
-            $stmt->execute([':uid' => $userId]);
-            /** @var list<string> $trusted */
-            $trusted = array_values($stmt->fetchAll(PDO::FETCH_COLUMN));
-            return Result::ok($trusted);
-        } catch (\Throwable $e) {
-            return Result::err([], Diagnostics::of(
-                new TrustListFailedDiagnostic('astrx.mail/trust.list_failed', DiagnosticLevel::ERROR, $e->getMessage())
-            ));
-        }
-    }
 }

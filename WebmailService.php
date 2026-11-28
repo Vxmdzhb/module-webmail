@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace AstrX\Webmail;
 
 use AstrX\Config\ConfigDomain;
+use AstrX\Config\Config;
 use AstrX\Config\InjectConfig;
 use AstrX\Mail\Diagnostic\MailInvalidRecipientDiagnostic;
 use AstrX\Result\DiagnosticLevel;
@@ -41,7 +42,8 @@ final class WebmailService
      * user's username IS their mailbox local-part and the mailbox column
      * is not populated (or is ignored during registration).
      */
-    private bool   $mailboxIsUsername         = true;
+    /** Set explicitly (tests), else read from the site's UserService setting. */
+    private ?bool  $mailboxIsUsername         = null;
     /**
      * When true, the mail server is local — the user's login password equals
      * their IMAP password, so no separate IMAP auth prompt is shown.
@@ -68,7 +70,6 @@ final class WebmailService
     #[InjectConfig('imap_login_use_full_address')]
     public function setImapLoginUseFullAddress(bool $v): void { $this->imapLoginUseFullAddress = $v; }
 
-    #[InjectConfig('mailbox_is_username')]
     public function setMailboxIsUsername(bool $v): void { $this->mailboxIsUsername = $v; }
 
     #[InjectConfig('mailserver_is_local')]
@@ -77,10 +78,10 @@ final class WebmailService
     public function __construct(
         private readonly ImapClient $imap,
         private readonly Mailer     $mailer,
+        private readonly ?Config    $config = null,
     ) {}
 
     public function mailserverIsLocal(): bool { return $this->mailserverIsLocal; }
-
 
     public function __destruct()
     {
@@ -486,7 +487,17 @@ final class WebmailService
     }
 
     public function mailDomain(): string        { return $this->mailDomain; }
-    public function mailboxIsUsername(): bool   { return $this->mailboxIsUsername; }
+    /**
+     * Whether an account's mailbox is its username. One setting for the whole
+     * site, UserService.mailbox_is_username (Admin > Users): sign-up names the
+     * mailbox after the username, and the webmail logs into that mailbox.
+     */
+    public function mailboxIsUsername(): bool
+    {
+        return $this->mailboxIsUsername
+            ?? $this->config?->getConfigBool('UserService', 'mailbox_is_username', true)
+            ?? true;
+    }
 
     /**
      * The account's mailbox: the one stored on the account, which is the
@@ -498,7 +509,7 @@ final class WebmailService
     public function resolveLocalPart(string $mailboxLocalPart, string $username): string
     {
         $mailbox = trim($mailboxLocalPart);
-        return $mailbox === '' && $this->mailboxIsUsername ? $username : $mailbox;
+        return $mailbox === '' && $this->mailboxIsUsername() ? $username : $mailbox;
     }
 
     /** The name sent to the IMAP server's LOGIN for this account. */
@@ -511,8 +522,6 @@ final class WebmailService
             ? (isset($parts[1]) ? $mailbox : $mailbox . '@' . $this->mailDomain)
             : $parts[0];
     }
-    public function trashFolder(): string  { return $this->trashFolder; }
     public function sentFolder(): string   { return $this->sentFolder; }
     public function draftsFolder(): string { return $this->draftsFolder; }
-    public function messagesPerPage(): int { return $this->messagesPerPage; }
 }
